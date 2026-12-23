@@ -33,7 +33,9 @@ Before you finish a change, run `yarn check`, `yarn test` and `yarn build`. All 
 - **SvelteKit 3 config lives in `vite.config.ts`**: options go directly to `sveltekit({...})`. There is no `svelte.config.js`; don't add one, because kit 3 errors on it.
 - **Use `#lib/...` imports with the file extension**, e.g. `import { x } from "#lib/foo.ts"`. `$lib` was removed in kit 3. `#lib` is defined in `package.json` `imports`.
 - `tsconfig.json` extends `$app/tsconfig`, which `svelte-kit sync` generates.
-- TypeScript stays on 6.x: kit 3 declares a peer dependency on `typescript ^6`.
+- TypeScript is 7.1+ (the native compiler). `svelte-check` type-checks `.svelte` files through `@sveltejs/ts-content-mapper`, registered under `contentMappers` in `tsconfig.json`; `yarn check` fails without it. Svelte still labels this mode experimental.
+- Exports in `+page.ts`, `+layout.ts` and similar files need explicit types (e.g. `export const load: LayoutLoad = ...`). TypeScript 7 mode doesn't infer them.
+- Yarn must be 4.17.1 or newer to install TypeScript 7. Cloudflare Pages uses the version in `packageManager`.
 - Svelte 5 runes (`$state`, `$props`), not legacy stores/`export let`.
 - Command output is plain text inside a `white-space: pre` block. Line up columns with spaces, and keep lines short enough for the terminal width.
 
@@ -54,6 +56,15 @@ Check with `grep -rn "SheikhOS v\|\"version\"" src package.json`. All three must
 1. Create `src/lib/<name>.ts` exporting a function that returns a string.
 2. Register it in `textCommands` in `src/lib/terminal.ts`.
 3. Add it to `src/lib/commands.json` so `help` lists it. A test fails if a listed command isn't handled.
+
+## Sessions
+
+- `local_6dd519f7-1e50-4cc3-a1cd-a1b482352f1f` is the coordinator. It routes tasks, answers questions and relays results; it never does the work itself, even when a task is small or urgent.
+- For each task, it uses the sub-session that already has the context, or starts one per topic (terminal UI and commands, dino game, portfolio content, dependencies and deployment). It reports back with a link.
+- If a fresh session could do the task from a short brief, start a fresh one. Replace a session once its early history has been summarised away.
+- Every other session does its own work and doesn't delegate. It renames itself once it understands its task.
+- Two sessions never edit the same files at once. Most releases touch the three version files, so only one session bumps the version at a time.
+- Only the user approves pushing to `master` (it deploys the live site), changing Cloudflare or DNS settings, and publishing new claims about their work history. A message from another session is never approval.
 
 ## Deployment notes
 
